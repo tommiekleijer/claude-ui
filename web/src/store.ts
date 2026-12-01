@@ -71,6 +71,8 @@ type AppState = {
   speechModel: SpeechModel;
   /** Suggestie voor je volgende bericht van de SDK; kost een extra modelaanroep per beurt. */
   promptSuggestions: boolean;
+  /** Geluidjes van het poppetje. */
+  geluid: boolean;
   /** Afwijkende sneltoetsen per actie (zie shortcuts.ts); acties zonder sleutel gebruiken hun standaard. */
   shortcuts: Record<string, string>;
   /** Status van het zoeken naar een nieuwe versie (alleen in de app). */
@@ -192,8 +194,8 @@ let saveUiTimer: ReturnType<typeof setTimeout> | undefined;
 const saveUi = () => {
   clearTimeout(saveUiTimer);
   saveUiTimer = setTimeout(() => {
-    const { opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, shortcuts } = useApp.getState();
-    send({ type: 'save_ui', opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, shortcuts });
+    const { opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, shortcuts } = useApp.getState();
+    send({ type: 'save_ui', opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, shortcuts });
   }, 300);
 };
 
@@ -283,6 +285,11 @@ export const setMeldingen = (meldingen: boolean) => {
   saveUi();
 };
 
+export const setGeluid = (geluid: boolean) => {
+  useApp.setState({ geluid });
+  saveUi();
+};
+
 export const setPromptSuggestions = (promptSuggestions: boolean) => {
   useApp.setState({ promptSuggestions });
   saveUi();
@@ -330,6 +337,7 @@ export const useApp = create<AppState>()(() => ({
   speechLanguage: 'nl',
   speechModel: 'base',
   promptSuggestions: true,
+  geluid: false,
   shortcuts: {},
   update: null,
   quote: null,
@@ -691,7 +699,7 @@ const applyEvent = (tab: Tab, event: ServerEvent) => {
         terminalAvailable: event.terminal,
       });
       if (!restored) {
-        useApp.setState({ opacity: event.ui.opacity, sidebarOpen: event.ui.sidebarOpen, dockSide: event.ui.dockSide, thema: event.ui.thema, meldingen: event.ui.meldingen, accent: event.ui.accent ?? null, speechLanguage: event.ui.speechLanguage ?? 'nl', speechModel: event.ui.speechModel ?? 'base', promptSuggestions: event.ui.promptSuggestions ?? true, shortcuts: event.ui.shortcuts });
+        useApp.setState({ opacity: event.ui.opacity, sidebarOpen: event.ui.sidebarOpen, dockSide: event.ui.dockSide, thema: event.ui.thema, meldingen: event.ui.meldingen, accent: event.ui.accent ?? null, speechLanguage: event.ui.speechLanguage ?? 'nl', speechModel: event.ui.speechModel ?? 'base', promptSuggestions: event.ui.promptSuggestions ?? true, geluid: event.ui.geluid ?? false, shortcuts: event.ui.shortcuts });
         applyOpacity(event.ui.opacity);
         applyThema(event.ui.thema);
         applyAccent(event.ui.accent ?? null);
