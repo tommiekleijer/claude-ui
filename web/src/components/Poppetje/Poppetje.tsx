@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useTabState } from '../../store';
+import { useApp, useTabState } from '../../store';
 import * as geluid from './geluid';
 import styles from './Poppetje.module.scss';
 
@@ -172,7 +172,8 @@ const Sneeuw = () => {
  * Het Claude Code-poppetje onderaan de chat: doet iets zolang Claude bezig is en reageert op wat er gebeurt.
  * Alleen het poppetje van het actieve tabblad maakt geluid; de andere tabbladen zijn ook gemount.
  */
-const Poppetje = ({ tabId, actief }: { tabId: number; actief: boolean }) => {
+const Poppetje = ({ tabId, actief: actiefTab }: { tabId: number; actief: boolean }) => {
+  const actief = useApp((s) => s.geluid) && actiefTab;
   const running = useTabState(tabId, (s) => s.running);
   const gestopt = useTabState(tabId, (s) => s.gestopt);
   const items = useTabState(tabId, (s) => s.items);

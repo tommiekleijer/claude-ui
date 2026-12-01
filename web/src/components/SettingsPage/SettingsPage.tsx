@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { native } from '../../native';
 import { assignShortcut, comboFromEvent, formatCombo, shortcutCombo, ShortcutId, SHORTCUTS } from '../../shortcuts';
 import { MODELS, SpeechLanguage, SpeechModel } from '../../speech/dictation';
-import { closeSettings, setAccent, setMeldingen, setOpacity, setPromptSuggestions, setSpeech, setThema, useApp } from '../../store';
+import { closeSettings, setAccent, setGeluid, setMeldingen, setOpacity, setPromptSuggestions, setSpeech, setThema, useApp } from '../../store';
 import type { Thema } from '../../../../shared/protocol';
 import { Knop, Schakelaar, Segmentbalk } from '../../vertex';
 import Dialog from '../ui/Dialog';
@@ -120,6 +120,7 @@ const SettingsPage = () => {
   const speechLanguage = useApp((s) => s.speechLanguage);
   const speechModel = useApp((s) => s.speechModel);
   const promptSuggestions = useApp((s) => s.promptSuggestions);
+  const geluid = useApp((s) => s.geluid);
   const huidig = (accent ?? STANDAARD_ACCENT).toLowerCase();
   const eigen = !KLEUREN.some((kleur) => kleur.hex === huidig);
 
@@ -183,6 +184,9 @@ const SettingsPage = () => {
             onChange={(event) => setOpacity(Number(event.target.value))}
           />
           <span className={styles.value}>{opacity}%</span>
+        </Row>
+        <Row label="Geluid" hint="De geluidjes van het poppetje onderaan de chat.">
+          <Schakelaar aria-label="Geluid" aan={geluid} onChange={(event) => setGeluid(event.target.checked)} />
         </Row>
       </section>
       <section className={styles.section}>
