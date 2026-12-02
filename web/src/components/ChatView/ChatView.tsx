@@ -120,7 +120,7 @@ const ChatView = ({ tabId, active }: { tabId: number; active: boolean }) => {
       aria-busy={running}
     >
       <TabIdContext.Provider value={tabId}>
-      <div ref={innerRef} className={styles.inner}>
+      <div ref={innerRef} className={styles.inner} data-chatkolom>
         {items.length === 0 && !running && (
           <div className={styles.empty}>{cwd ? `Claude Code werkt in ${cwd}` : 'Kies eerst een project'}</div>
         )}

@@ -173,6 +173,29 @@ $rood: #e5484d;
   }
 }
 
+// Rennen: de baan wordt zo breed als de chat, zodat hij van links naar rechts (en terug) over het scherm rent.
+.rent {
+  width: 100%;
+  container-type: inline-size;
+}
+
+.rennen {
+  --leun: 14deg;
+  animation: renBaan 4s infinite ease-in-out;
+
+  .poot {
+    animation: stap 0.12s infinite alternate ease-in-out;
+  }
+
+  .pootAnders {
+    animation-direction: alternate-reverse;
+  }
+
+  .lijf {
+    animation: loopLeun 0.12s infinite alternate ease-in-out;
+  }
+}
+
 // 1 april: leunt de verkeerde kant op, dus loopt achteruit.
 .april .lopen {
   --leun: -10deg;
@@ -531,6 +554,28 @@ $rood: #e5484d;
 
   50% {
     transform: translateX(110px) scaleX(-1);
+  }
+
+  97% {
+    transform: translateX(0) scaleX(-1);
+  }
+
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+
+@keyframes renBaan {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+
+  47% {
+    transform: translateX(calc(100cqw - 60px)) scaleX(1);
+  }
+
+  50% {
+    transform: translateX(calc(100cqw - 60px)) scaleX(-1);
   }
 
   97% {

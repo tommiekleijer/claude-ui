@@ -22,6 +22,11 @@
   background: var(--app-pagina);
 }
 
+// Kerstthema: de decoratie ligt achter de app; de achtergrond van body blijft, maar de chat zelf moet erdoor laten kijken.
+:global(:root[data-kerst]) .main {
+  background: transparent;
+}
+
 .warning {
   @include stijl.klein;
   display: flex;

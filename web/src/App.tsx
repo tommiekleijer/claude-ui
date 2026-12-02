@@ -18,7 +18,8 @@ import SettingsPage from './components/SettingsPage/SettingsPage';
 import UsagePanel from './components/UsagePanel/UsagePanel';
 import TabBar from './components/TabBar/TabBar';
 import UpdateMelding from './components/UpdateMelding/UpdateMelding';
-import { useStore } from './store';
+import Kerst from './components/Kerst/Kerst';
+import { useApp, useStore } from './store';
 
 const App = () => {
   const apiKeyPresent = useStore((s) => s.apiKeyPresent);
@@ -33,6 +34,7 @@ const App = () => {
   const terminalDocked = useStore((s) => s.terminals.length > 0 && s.terminalMinimized);
   const dockSide = useStore((s) => s.dockSide);
   const hasPermission = useStore((s) => s.permissions.length > 0);
+  const kerst = useApp((s) => s.kerst);
   const apiKeyInUse = apiKeySource !== null && apiKeySource !== 'none';
 
   return (
@@ -67,6 +69,7 @@ const App = () => {
       {settingsOpen && <SettingsPage />}
       <SubagentDialog />
       <Notices />
+      {kerst && <Kerst />}
     </div>
   );
 };

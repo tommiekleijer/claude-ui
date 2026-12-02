@@ -38,6 +38,49 @@
   --accent-zacht: color-mix(in srgb, var(--eigen-accent) 28%, var(--hoogte-1-vlak));
 }
 
+/*
+ * Kerstthema: overschrijft de basispalet van Vertex (neutraal → dennengroen, paars → kerstrood),
+ * zodat alle semantische tokens die daarop bouwen vanzelf meegaan.
+ */
+:root[data-kerst] {
+  --neutraal-0: #fffdf8;
+  --neutraal-50: #eef5ef;
+  --neutraal-100: #f3efe4;
+  --neutraal-150: #e7e1d1;
+  --neutraal-200: #dcd4c0;
+  --neutraal-300: #a6b2a4;
+  --neutraal-350: #a3bcad;
+  --neutraal-550: #6b877a;
+  --neutraal-600: #4e6658;
+  --neutraal-650: #3a5a49;
+  --neutraal-750: #2a4537;
+  --neutraal-800: #22392d;
+  --neutraal-850: #1b3025;
+  --neutraal-900: #15271e;
+  --neutraal-950: #14261c;
+  --neutraal-990: #0d1b14;
+  --paars-50: #fbe4e4;
+  --paars-150: #ff9b9b;
+  --paars-400: #c8232c;
+  --paars-750: #4d1c21;
+  --verloop-accent: linear-gradient(150deg, #c8232c 0%, #a51b23 100%);
+  --schaduw-accent: 0 6px 16px -6px rgb(200 35 44 / 0.32);
+  --verloop-gloed: linear-gradient(180deg, #ffd6d6 0%, rgb(255 214 214 / 0) 100%);
+  --sneeuw: 168 190 210;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-kerst]:not([data-thema='licht']) {
+    --verloop-gloed: linear-gradient(180deg, rgb(200 35 44 / 0.35) 0%, rgb(200 35 44 / 0) 100%);
+    --sneeuw: 255 255 255;
+  }
+}
+
+:root[data-kerst][data-thema='donker'] {
+  --verloop-gloed: linear-gradient(180deg, rgb(200 35 44 / 0.35) 0%, rgb(200 35 44 / 0) 100%);
+  --sneeuw: 255 255 255;
+}
+
 *,
 *::before,
 *::after {

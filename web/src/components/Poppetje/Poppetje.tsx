@@ -3,7 +3,7 @@ import { useApp, useTabState } from '../../store';
 import * as geluid from './geluid';
 import styles from './Poppetje.module.scss';
 
-const ACTIES = ['dansen', 'lopen', 'zwaaien', 'springen', 'draaien', 'typen', 'juichen'] as const;
+const ACTIES = ['dansen', 'lopen', 'rennen', 'zwaaien', 'springen', 'draaien', 'typen', 'juichen'] as const;
 
 /** Korte momenten die voorgaan op wat hij aan het doen is; daarna weer terug naar normaal (of weg als Claude klaar is). */
 type Moment = 'ontploft' | 'boos' | 'fout' | 'klaar' | 'wakker' | 'giechel';
@@ -70,7 +70,7 @@ const VIEWBOX = '-2 -7 20 17';
 const BREEDTE = 60;
 const HOOGTE = 51;
 
-const Ontploffing = () => {
+export const Ontploffing = () => {
   const scherven = useMemo(
     () =>
       PIXELS.map(([x, y]) => {
@@ -101,7 +101,7 @@ const Ontploffing = () => {
 type FiguurProps = { stand: string; muts?: boolean; klein?: boolean };
 
 /** Raster van 16 x 10: lijf 12 x 8, armen 2 x 2 opzij, ogen als gat in het lijf, vier pootjes eronder. */
-const Figuur = ({ stand, muts, klein }: FiguurProps) => (
+export const Figuur = ({ stand, muts, klein }: FiguurProps) => (
   <svg
     className={`${styles.poppetje} ${styles[stand] ?? ''} ${klein ? styles.klein : ''}`}
     viewBox={VIEWBOX}
@@ -174,6 +174,7 @@ const Sneeuw = () => {
  */
 const Poppetje = ({ tabId, actief: actiefTab }: { tabId: number; actief: boolean }) => {
   const actief = useApp((s) => s.geluid) && actiefTab;
+  const kerst = useApp((s) => s.kerst);
   const running = useTabState(tabId, (s) => s.running);
   const gestopt = useTabState(tabId, (s) => s.gestopt);
   const items = useTabState(tabId, (s) => s.items);
@@ -327,12 +328,12 @@ const Poppetje = ({ tabId, actief: actiefTab }: { tabId: number; actief: boolean
   return (
     <button
       type="button"
-      className={`${styles.baan} ${april ? styles.april : ''}`}
+      className={`${styles.baan} ${april ? styles.april : ''} ${(stand as string) === 'rennen' ? styles.rent : ''}`}
       onClick={klik}
       aria-label={moment === 'ontploft' ? 'Claude is gestopt' : running ? 'Claude is bezig' : 'Claude is klaar'}
       style={{ '--buik': 1 + Math.min(context, 100) / 250 } as CSSProperties}
     >
-      {december && <Sneeuw />}
+      {december && !kerst && <Sneeuw />}
       <span className={styles.buik}>
         {moment === 'ontploft' ? <Ontploffing /> : <Figuur stand={stand} muts={december} />}
       </span>

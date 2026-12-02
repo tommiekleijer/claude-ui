@@ -73,6 +73,8 @@ type AppState = {
   promptSuggestions: boolean;
   /** Geluidjes van het poppetje. */
   geluid: boolean;
+  /** Kerstthema: kerstkleuren, sneeuw, kerstbomen en af en toe de kerstman. */
+  kerst: boolean;
   /** Afwijkende sneltoetsen per actie (zie shortcuts.ts); acties zonder sleutel gebruiken hun standaard. */
   shortcuts: Record<string, string>;
   /** Status van het zoeken naar een nieuwe versie (alleen in de app). */
@@ -194,8 +196,8 @@ let saveUiTimer: ReturnType<typeof setTimeout> | undefined;
 const saveUi = () => {
   clearTimeout(saveUiTimer);
   saveUiTimer = setTimeout(() => {
-    const { opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, shortcuts } = useApp.getState();
-    send({ type: 'save_ui', opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, shortcuts });
+    const { opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, kerst, shortcuts } = useApp.getState();
+    send({ type: 'save_ui', opacity, sidebarOpen, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, kerst, shortcuts });
   }, 300);
 };
 
@@ -241,10 +243,10 @@ const textOnAccent = (hex: string) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5 ? '#1a1b1e' : '#ffffff';
 };
 
-/** De rest van de accentkleuren (zacht, verloop, schaduw) leidt global.scss af van --eigen-accent. */
+/** De rest van de accentkleuren (zacht, verloop, schaduw) leidt global.scss af van --eigen-accent. Het kerstthema heeft een eigen accent. */
 const applyAccent = (accent: string | null) => {
   const root = document.documentElement;
-  if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {
+  if (accent && !useApp.getState().kerst && /^#[0-9a-f]{6}$/i.test(accent)) {
     root.dataset.accent = 'aan';
     root.style.setProperty('--eigen-accent', accent);
     root.style.setProperty('--tekst-op-accent', textOnAccent(accent));
@@ -287,6 +289,21 @@ export const setMeldingen = (meldingen: boolean) => {
 
 export const setGeluid = (geluid: boolean) => {
   useApp.setState({ geluid });
+  saveUi();
+};
+
+const applyKerst = (kerst: boolean) => {
+  if (kerst) {
+    document.documentElement.dataset.kerst = 'aan';
+  } else {
+    delete document.documentElement.dataset.kerst;
+  }
+  applyAccent(useApp.getState().accent);
+};
+
+export const setKerst = (kerst: boolean) => {
+  useApp.setState({ kerst });
+  applyKerst(kerst);
   saveUi();
 };
 
@@ -338,6 +355,7 @@ export const useApp = create<AppState>()(() => ({
   speechModel: 'base',
   promptSuggestions: true,
   geluid: false,
+  kerst: true,
   shortcuts: {},
   update: null,
   quote: null,
@@ -699,10 +717,10 @@ const applyEvent = (tab: Tab, event: ServerEvent) => {
         terminalAvailable: event.terminal,
       });
       if (!restored) {
-        useApp.setState({ opacity: event.ui.opacity, sidebarOpen: event.ui.sidebarOpen, dockSide: event.ui.dockSide, thema: event.ui.thema, meldingen: event.ui.meldingen, accent: event.ui.accent ?? null, speechLanguage: event.ui.speechLanguage ?? 'nl', speechModel: event.ui.speechModel ?? 'base', promptSuggestions: event.ui.promptSuggestions ?? true, geluid: event.ui.geluid ?? false, shortcuts: event.ui.shortcuts });
+        useApp.setState({ opacity: event.ui.opacity, sidebarOpen: event.ui.sidebarOpen, dockSide: event.ui.dockSide, thema: event.ui.thema, meldingen: event.ui.meldingen, accent: event.ui.accent ?? null, speechLanguage: event.ui.speechLanguage ?? 'nl', speechModel: event.ui.speechModel ?? 'base', promptSuggestions: event.ui.promptSuggestions ?? true, geluid: event.ui.geluid ?? false, kerst: event.ui.kerst ?? true, shortcuts: event.ui.shortcuts });
         applyOpacity(event.ui.opacity);
         applyThema(event.ui.thema);
-        applyAccent(event.ui.accent ?? null);
+        applyKerst(event.ui.kerst ?? true);
         setDockWidth(event.ui.dockWidth, false);
       }
       if (!restored) {
@@ -1125,3 +1143,6 @@ const scheduleSave = () => {
   }, 500);
 };
 useApp.subscribe(scheduleSave);
+
+// Meteen bij het laden, zodat de kleuren niet pas na het eerste bericht van de backend omslaan.
+applyKerst(useApp.getState().kerst);

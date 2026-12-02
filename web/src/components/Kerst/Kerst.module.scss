@@ -1,0 +1,216 @@
+.kerst {
+  position: fixed;
+  inset: 0;
+  // Achter alles (berichten, invoerveld, panelen); App.module.scss maakt de chat daarvoor doorzichtig.
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sneeuw {
+  position: absolute;
+  inset: 0;
+}
+
+.boom {
+  position: absolute;
+  bottom: calc(var(--statusbalk-hoogte) + var(--hoop, 0px) * 0.9 + 2px);
+  transition: bottom 1.5s ease;
+  width: 84px;
+  height: 110px;
+  opacity: 0.92;
+  filter: drop-shadow(0 4px 8px var(--schaduw-kleur));
+}
+
+.links {
+  left: 6px;
+}
+
+.rechts {
+  right: 34px;
+  width: 64px;
+  height: 84px;
+}
+
+.cadeaus {
+  position: absolute;
+  bottom: calc(var(--statusbalk-hoogte) + var(--hoop, 0px) * 0.9 + 2px);
+  transition: bottom 1.5s ease;
+  width: 66px;
+  height: 23px;
+}
+
+.cadeausLinks {
+  left: 14px;
+}
+
+.sneeuwpop {
+  position: absolute;
+  bottom: calc(var(--statusbalk-hoogte) + var(--hoop, 0px) * 0.9 + 2px);
+  transition: bottom 1.5s ease;
+  width: 40px;
+  height: 56px;
+  filter: drop-shadow(0 4px 8px var(--schaduw-kleur));
+}
+
+.sneeuwpopRechts {
+  right: 4px;
+}
+
+.hoop {
+  position: absolute;
+  bottom: var(--statusbalk-hoogte);
+  width: min(30vw, 420px);
+  height: var(--hoop);
+  transition: height 1.5s ease;
+}
+
+.hoopLinks {
+  left: 0;
+}
+
+.hoopRechts {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.snoer {
+  position: absolute;
+  top: var(--tabbalk-hoogte);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  height: 22px;
+  border-top: 2px solid #1d4d2e;
+}
+
+.lamp {
+  position: relative;
+  top: -1px;
+  width: 9px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: var(--lamp);
+  box-shadow: 0 0 10px 2px var(--lamp);
+  animation: knipper 1.6s ease-in-out infinite;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: 2px;
+    width: 5px;
+    height: 4px;
+    border-radius: 1px;
+    background: #555;
+  }
+
+  &:nth-child(odd) {
+    top: 4px;
+  }
+}
+
+.lampje {
+  animation: knipper 1.6s ease-in-out infinite;
+}
+
+@keyframes knipper {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.vlucht {
+  position: absolute;
+  left: 0;
+  width: 340px;
+  animation: vlieg 12s linear forwards;
+}
+
+.hoho {
+  position: absolute;
+  top: -26px;
+  left: 110px;
+  padding: 2px 10px;
+  border-radius: var(--vorm-pill);
+  background: #fff;
+  color: #c8232c;
+  font: 700 14px/20px var(--tekst-familie);
+  white-space: nowrap;
+  box-shadow: 0 4px 10px var(--schaduw-kleur);
+}
+
+.slee {
+  display: block;
+  width: 100%;
+  animation: deinen 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 10px var(--schaduw-kleur));
+}
+
+.poot {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: galop 0.5s ease-in-out infinite alternate;
+}
+
+.pootAchter {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: galop 0.5s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes vlieg {
+  from {
+    transform: translateX(-380px);
+  }
+  to {
+    transform: translateX(calc(100vw + 40px));
+  }
+}
+
+@keyframes deinen {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(2deg);
+  }
+}
+
+@keyframes galop {
+  from {
+    transform: rotate(-25deg);
+  }
+  to {
+    transform: rotate(25deg);
+  }
+}
+
+.valt,
+.geland {
+  position: absolute;
+}
+
+.valt {
+  animation: valt 1.4s cubic-bezier(0.45, 0, 0.9, 0.6) forwards;
+}
+
+// Na de landing blijft het poppetje staan waar het viel; de Ontploffing is even groot (60 x 51) als het gewone poppetje.
+.geland {
+  transform: translateY(calc(var(--val) - 22px));
+}
+
+@keyframes valt {
+  from {
+    transform: translate(13px, 0) rotate(0);
+  }
+  to {
+    transform: translate(13px, var(--val)) rotate(540deg);
+  }
+}
