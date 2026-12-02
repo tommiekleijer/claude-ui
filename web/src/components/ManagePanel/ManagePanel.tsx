@@ -81,8 +81,8 @@ const ManagePanel = () => {
                 <span className={styles.name}>{server.name}</span>
                 <span className={styles.desc}>
                   {[server.scope, server.status === 'connected' ? `${server.tools} tools` : ''].filter(Boolean).join(' · ')}
-                  {server.error && ` · ${server.error}`}
                 </span>
+                {server.error && <span className={styles.fout}>{server.error}</span>}
               </div>
               <Pill tone={MCP_TONE[server.status] ?? 'idle'}>{MCP_LABEL[server.status] ?? server.status}</Pill>
               {server.status === 'needs-auth' && (server.name.startsWith('claude.ai ') || terminalAvailable) && (

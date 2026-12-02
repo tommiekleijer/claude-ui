@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { native } from '../../native';
 import { assignShortcut, comboFromEvent, formatCombo, shortcutCombo, ShortcutId, SHORTCUTS } from '../../shortcuts';
 import { MODELS, SpeechLanguage, SpeechModel } from '../../speech/dictation';
-import { closeSettings, setAccent, setGeluid, setMeldingen, setOpacity, setPromptSuggestions, setSpeech, setThema, useApp } from '../../store';
+import { closeSettings, setAccent, setGeluid, setKerst, setMeldingen, setOpacity, setPromptSuggestions, setSpeech, setThema, useApp } from '../../store';
 import type { Thema } from '../../../../shared/protocol';
 import { Knop, Schakelaar, Segmentbalk } from '../../vertex';
 import Dialog from '../ui/Dialog';
@@ -121,6 +121,7 @@ const SettingsPage = () => {
   const speechModel = useApp((s) => s.speechModel);
   const promptSuggestions = useApp((s) => s.promptSuggestions);
   const geluid = useApp((s) => s.geluid);
+  const kerst = useApp((s) => s.kerst);
   const huidig = (accent ?? STANDAARD_ACCENT).toLowerCase();
   const eigen = !KLEUREN.some((kleur) => kleur.hex === huidig);
 
@@ -148,7 +149,10 @@ const SettingsPage = () => {
             onKies={(waarde) => setThema(waarde as Thema)}
           />
         </Row>
-        <Row label="Accentkleur" hint="De kleur van knoppen, links en markeringen.">
+        <Row label="Kerstthema" hint="Kerstkleuren, sneeuw, kerstbomen en af en toe de kerstman.">
+          <Schakelaar aria-label="Kerstthema" aan={kerst} onChange={(event) => setKerst(event.target.checked)} />
+        </Row>
+        <Row label="Accentkleur" hint={kerst ? 'Zet het kerstthema uit om een eigen accentkleur te gebruiken.' : 'De kleur van knoppen, links en markeringen.'}>
           <div className={styles.swatches} role="radiogroup" aria-label="Accentkleur">
             {KLEUREN.map((kleur) => (
               <button

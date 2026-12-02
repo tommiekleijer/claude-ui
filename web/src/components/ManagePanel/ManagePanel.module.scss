@@ -59,6 +59,14 @@
   color: var(--tekst-gedempt);
 }
 
+// De foutmelding van een MCP-server altijd helemaal, anders mis je juist het deel dat zegt wat er mis is.
+.fout {
+  @include stijl.klein;
+  color: var(--tekst-gedempt);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .empty {
   @include stijl.klein;
   margin: var(--ruimte-2) var(--ruimte-1);
