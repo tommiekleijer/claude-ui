@@ -98,7 +98,7 @@ const handleConnection = async (ws: WebSocket) => {
   let cwd: string | null = null;
   let resumeId: string | null = null;
   let session: ClaudeSession | null = null;
-  const settings: Settings = { ...savedSettings(), mode: null };
+  const settings: Settings = savedSettings();
 
   const send = (event: ServerEvent) => {
     if (ws.readyState === WebSocket.OPEN) {
@@ -312,6 +312,7 @@ const handleConnection = async (ws: WebSocket) => {
       case 'set_mode':
         settings.mode = event.mode;
         await session?.setMode(event.mode);
+        await saveSettings(settings);
         send({ type: 'settings', ...settings });
         return;
       case 'save_ui':

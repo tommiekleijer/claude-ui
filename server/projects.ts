@@ -5,7 +5,7 @@ import { access, appendFile, mkdir, readdir, readFile, realpath, rename, stat, w
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import type { Effort, Limits, ModelOption, SavedTabs, SessionSummary, UiSettings } from '../shared/protocol.js';
+import type { Effort, Limits, Mode, ModelOption, SavedTabs, SessionSummary, UiSettings } from '../shared/protocol.js';
 
 const configDir = path.join(process.env.XDG_CONFIG_HOME ?? path.join(homedir(), '.config'), 'claude-ui');
 const recentFile = path.join(configDir, 'recent.json');
@@ -18,7 +18,7 @@ const defaultRoot = () => {
   return existsSync(github) ? github : homedir();
 };
 
-type Config = { root?: string; model?: string | null; effort?: Effort | null; tabs?: SavedTabs; limits?: Limits; contextMax?: number; duplicateConnectors?: string[]; ui?: UiSettings };
+type Config = { root?: string; model?: string | null; effort?: Effort | null; mode?: Mode | null; tabs?: SavedTabs; limits?: Limits; contextMax?: number; duplicateConnectors?: string[]; ui?: UiSettings };
 
 const readConfig = (): Config => {
   try {
@@ -47,13 +47,13 @@ const writeConfig = async (update: Config) => {
   await writeFile(configFile, JSON.stringify({ ...readConfig(), ...update }, null, 2));
 };
 
-/** Laatst gekozen model en effort; null = de standaard van Claude Code. */
+/** Laatst gekozen model, effort en permissiemodus; null = de standaard van Claude Code. */
 export const savedSettings = () => {
   const config = readConfig();
-  return { model: config.model ?? null, effort: config.effort ?? null };
+  return { model: config.model ?? null, effort: config.effort ?? null, mode: config.mode ?? null };
 };
 
-export const saveSettings = ({ model, effort }: { model: string | null; effort: Effort | null }) => writeConfig({ model, effort });
+export const saveSettings = ({ model, effort, mode }: { model: string | null; effort: Effort | null; mode: Mode | null }) => writeConfig({ model, effort, mode });
 
 /** Open tabbladen, zodat de app ze na een herstart terugzet. */
 /** Laatst bekende abonnementslimieten; de SDK meldt ze pas bij de eerste beurt, zo zijn ze direct zichtbaar. */
