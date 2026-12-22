@@ -26,7 +26,7 @@ export const UpdateActies = ({ update }: { update: UpdateState }) => (
   <>
     {update.status === 'available' && (
       <Knop variant="primair" maat="s" onClick={() => void native?.updates.install()}>
-        {native?.platform === 'darwin' ? 'Downloaden' : 'Installeren'}
+        Installeren
       </Knop>
     )}
     {update.status === 'ready' && (

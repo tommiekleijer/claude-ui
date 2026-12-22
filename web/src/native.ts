@@ -13,7 +13,7 @@ type ClaudeUiBridge = {
     version: () => Promise<string>;
     state: () => Promise<UpdateState>;
     check: () => Promise<void>;
-    /** Downloadt de update (macOS: opent de downloadpagina). */
+    /** Downloadt de update. */
     install: () => Promise<void>;
     restart: () => Promise<void>;
     onState: (callback: (state: UpdateState) => void) => void;
