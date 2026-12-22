@@ -338,6 +338,7 @@ export const savedUi = (): UiSettings => {
     accent: null,
     speechLanguage: 'nl',
     speechModel: 'base',
+    speechDevice: 'auto',
     promptSuggestions: true,
     geluid: false,
     kerst: true,

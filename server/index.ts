@@ -139,6 +139,10 @@ if (DEV) {
 }
 
 const app = Fastify();
+// Cross-origin isolated: alleen dan mag Whisper (dicteren) meerdere CPU-threads gebruiken. Ook in vite.config.ts.
+app.addHook('onSend', async (_request, reply) => {
+  reply.headers({ 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless' });
+});
 const webDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 if (!DEV && existsSync(webDir)) {
   await app.register(fastifyStatic, { root: webDir });
@@ -578,7 +582,7 @@ const handleConnection = async (ws: WebSocket) => {
         send({ type: 'settings', ...settings });
         return;
       case 'save_ui':
-        await saveUi({ opacity: event.opacity, sidebarOpen: event.sidebarOpen, sidebarWidth: event.sidebarWidth, dockWidth: event.dockWidth, dockSide: event.dockSide, thema: event.thema, meldingen: event.meldingen, accent: event.accent, speechLanguage: event.speechLanguage, speechModel: event.speechModel, promptSuggestions: event.promptSuggestions, geluid: event.geluid, kerst: event.kerst, kerstKleuren: event.kerstKleuren, sneeuw: event.sneeuw, poppetjeStijl: event.poppetjeStijl === 'claude' ? 'claude' : 'broekhuis', shortcuts: event.shortcuts });
+        await saveUi({ opacity: event.opacity, sidebarOpen: event.sidebarOpen, sidebarWidth: event.sidebarWidth, dockWidth: event.dockWidth, dockSide: event.dockSide, thema: event.thema, meldingen: event.meldingen, accent: event.accent, speechLanguage: event.speechLanguage, speechModel: event.speechModel, speechDevice: event.speechDevice, promptSuggestions: event.promptSuggestions, geluid: event.geluid, kerst: event.kerst, kerstKleuren: event.kerstKleuren, sneeuw: event.sneeuw, poppetjeStijl: event.poppetjeStijl === 'claude' ? 'claude' : 'broekhuis', shortcuts: event.shortcuts });
         return;
       case 'question_response':
         session?.answerQuestion(event.id, event.answers, event.chat);

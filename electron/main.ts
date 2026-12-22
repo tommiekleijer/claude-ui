@@ -235,6 +235,9 @@ app.setPath('userData', path.join(app.getPath('appData'), process.env.CLAUDE_UI_
 // Linux (X11/XWayland) heeft deze schakelaar nodig voor doorzichtige vensters.
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('enable-transparent-visuals');
+  // WebGPU staat op Linux standaard uit; dicteren (Whisper) draait ermee op de GPU.
+  app.commandLine.appendSwitch('enable-unsafe-webgpu');
+  app.commandLine.appendSwitch('enable-features', 'Vulkan');
   // Een AppImage kan de SUID-sandbox niet gebruiken (en Ubuntu 24.04 blokkeert user namespaces); de app laadt alleen eigen pagina's.
   // Het .deb-pakket zet chrome-sandbox wel goed neer en houdt de sandbox aan.
   if (process.env.APPIMAGE) {

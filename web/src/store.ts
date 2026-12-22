@@ -27,7 +27,7 @@ import type {
   Thema,
 } from '../../shared/protocol';
 import { native, UpdateState } from './native';
-import type { SpeechLanguage, SpeechModel } from './speech/dictation';
+import type { SpeechDevice, SpeechLanguage, SpeechModel } from './speech/dictation';
 
 export type PermissionRequest = Extract<ServerEvent, { type: 'permission_request' }>;
 export type QuestionRequest = Extract<ServerEvent, { type: 'question' }>;
@@ -79,6 +79,7 @@ type AppState = {
   previewOpen: number;
   speechLanguage: SpeechLanguage;
   speechModel: SpeechModel;
+  speechDevice: SpeechDevice;
   /** Suggestie voor je volgende bericht van de SDK; kost een extra modelaanroep per beurt. */
   promptSuggestions: boolean;
   /** Auto-compact-instelling uit ~/.claude/settings.json (gedeeld met de CLI). */
@@ -228,8 +229,8 @@ let saveUiTimer: ReturnType<typeof setTimeout> | undefined;
 const saveUi = () => {
   clearTimeout(saveUiTimer);
   saveUiTimer = setTimeout(() => {
-    const { opacity, sidebarOpen, sidebarWidth, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, kerst, kerstKleuren, sneeuw, poppetjeStijl, shortcuts } = useApp.getState();
-    send({ type: 'save_ui', opacity, sidebarOpen, sidebarWidth, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, promptSuggestions, geluid, kerst, kerstKleuren, sneeuw, poppetjeStijl, shortcuts });
+    const { opacity, sidebarOpen, sidebarWidth, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, speechDevice, promptSuggestions, geluid, kerst, kerstKleuren, sneeuw, poppetjeStijl, shortcuts } = useApp.getState();
+    send({ type: 'save_ui', opacity, sidebarOpen, sidebarWidth, dockWidth, dockSide, thema, meldingen, accent, speechLanguage, speechModel, speechDevice, promptSuggestions, geluid, kerst, kerstKleuren, sneeuw, poppetjeStijl, shortcuts });
   }, 300);
 };
 
@@ -317,7 +318,7 @@ export const setAccent = (accent: string | null) => {
 export const quoteInComposer = (text: string) => useApp.setState({ quote: text });
 export const clearQuote = () => useApp.setState({ quote: null });
 
-export const setSpeech = (settings: { speechLanguage?: SpeechLanguage; speechModel?: SpeechModel }) => {
+export const setSpeech = (settings: { speechLanguage?: SpeechLanguage; speechModel?: SpeechModel; speechDevice?: SpeechDevice }) => {
   useApp.setState(settings);
   saveUi();
 };
@@ -441,6 +442,7 @@ export const useApp = create<AppState>()(() => ({
   previewOpen: 0,
   speechLanguage: 'nl',
   speechModel: 'base',
+  speechDevice: 'auto',
   promptSuggestions: true,
   autoCompact: { enabled: true, window: 'auto' },
   chrome: false,
@@ -867,7 +869,7 @@ const applyEvent = (tab: Tab, event: ServerEvent) => {
         const kerst = event.ui.kerst ?? true;
         const kerstKleuren = event.ui.kerstKleuren ?? kerst;
         const sneeuw = event.ui.sneeuw ?? kerst;
-        useApp.setState({ opacity: event.ui.opacity, sidebarOpen: event.ui.sidebarOpen, dockSide: event.ui.dockSide, thema: event.ui.thema, meldingen: event.ui.meldingen, accent: event.ui.accent ?? null, speechLanguage: event.ui.speechLanguage ?? 'nl', speechModel: event.ui.speechModel ?? 'base', promptSuggestions: event.ui.promptSuggestions ?? true, geluid: event.ui.geluid ?? false, kerst, kerstKleuren, sneeuw, poppetjeStijl: event.ui.poppetjeStijl ?? 'broekhuis', shortcuts: event.ui.shortcuts });
+        useApp.setState({ opacity: event.ui.opacity, sidebarOpen: event.ui.sidebarOpen, dockSide: event.ui.dockSide, thema: event.ui.thema, meldingen: event.ui.meldingen, accent: event.ui.accent ?? null, speechLanguage: event.ui.speechLanguage ?? 'nl', speechModel: event.ui.speechModel ?? 'base', speechDevice: event.ui.speechDevice ?? 'auto', promptSuggestions: event.ui.promptSuggestions ?? true, geluid: event.ui.geluid ?? false, kerst, kerstKleuren, sneeuw, poppetjeStijl: event.ui.poppetjeStijl ?? 'broekhuis', shortcuts: event.ui.shortcuts });
         applyOpacity(event.ui.opacity);
         applyThema(event.ui.thema);
         applyKerstKleuren(kerstKleuren);

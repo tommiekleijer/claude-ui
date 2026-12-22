@@ -26,7 +26,7 @@ import {
 } from '../../store';
 import { Chip, Knop } from '../../vertex';
 import { jumpToQuote } from '../../quoteJump';
-import { loadModel, Recording, startRecording, transcribe } from '../../speech/dictation';
+import { Dictation, startDictation } from '../../speech/dictation';
 import ImagePreview from '../ui/ImagePreview';
 import styles from './Composer.module.scss';
 import ModeControl from './ModeControl';
@@ -129,6 +129,8 @@ const opmaak = (text: string): ReactNode[] => {
   return parts;
 };
 
+type ActiveDictation = { session: Dictation | null; start: number; length: number; prefix: string };
+
 const Composer = () => {
   const cwd = useStore((s) => s.cwd);
   const running = useStore((s) => s.running);
@@ -158,6 +160,7 @@ const Composer = () => {
   const quote = useApp((s) => s.quote);
   const speechLanguage = useApp((s) => s.speechLanguage);
   const speechModel = useApp((s) => s.speechModel);
+  const speechDevice = useApp((s) => s.speechDevice);
   const [dictation, setDictation] = useState<'idle' | 'recording' | 'working'>('idle');
   const [dictationStatus, setDictationStatus] = useState('');
   const [quotes, setQuotes] = useState<string[]>([]);
@@ -165,7 +168,8 @@ const Composer = () => {
   const chatItems = useStore((s) => s.items);
   const sentTexts = useMemo(() => chatItems.flatMap((i) => (i.kind === 'user' && i.text ? [i.text] : [])), [chatItems]);
   const [historyIndex, setHistoryIndex] = useState<number | null>(null);
-  const recording = useRef<Recording | null>(null);
+  // De lopende opname; van de tekst in het veld is [start, start + length) gedicteerd en die wordt steeds vervangen.
+  const recording = useRef<ActiveDictation | null>(null);
   const drafts = useRef(new Map<number, { text: string; attachments: PendingAttachment[]; quotes: string[] }>());
   const shownTab = useRef(activeId);
   const [suggestIndex, setSuggestIndex] = useState(0);
@@ -191,6 +195,7 @@ const Composer = () => {
   // Concept per tabblad bewaren en terugzetten bij het wisselen.
   useEffect(() => {
     if (shownTab.current !== activeId) {
+      cancelDictation();
       drafts.current.set(shownTab.current, { text, attachments, quotes });
       const draft = drafts.current.get(activeId);
       setText(draft?.text ?? '');
@@ -306,43 +311,90 @@ const Composer = () => {
     }
   };
 
-  // Dicteren: opnemen, met Whisper (lokaal) omzetten en de tekst op de cursor in het veld zetten.
-  const toggleDictation = async () => {
-    if (dictation === 'working') {
+  const cancelDictation = () => {
+    recording.current?.session?.cancel();
+    recording.current = null;
+    setDictation('idle');
+    setDictationStatus('');
+  };
+  useEffect(() => () => recording.current?.session?.cancel(), []);
+
+  const stopDictation = async () => {
+    const current = recording.current;
+    if (!current?.session || dictation !== 'recording') {
       return;
     }
-    if (dictation === 'recording') {
-      const current = recording.current;
-      recording.current = null;
-      setDictation('working');
-      setDictationStatus('Omzetten…');
-      try {
-        const audio = await current!.stop();
-        const spoken = await transcribe(audio, speechModel, speechLanguage, (percent) => setDictationStatus(`Spraakmodel downloaden… ${percent}%`));
-        if (spoken) {
-          const el = textareaRef.current;
-          const before = el ? text.slice(0, el.selectionStart) : text;
-          insertText(`${before && !/\s$/.test(before) ? ' ' : ''}${spoken}`);
-        } else {
-          notify('Ik heb niets verstaan.');
-        }
-      } catch (error) {
-        notify(`Dicteren mislukt: ${error instanceof Error ? error.message : String(error)}`);
-      }
-      setDictation('idle');
-      setDictationStatus('');
-      focus();
-      return;
-    }
+    setDictation('working');
+    setDictationStatus('Afronden…');
     try {
-      recording.current = await startRecording();
-      setDictation('recording');
-      setDictationStatus('Aan het opnemen… klik om te stoppen');
-      // Het model alvast laden (de eerste keer downloaden), zodat het omzetten straks direct kan.
-      void loadModel(speechModel, (percent) => setDictationStatus(`Spraakmodel downloaden… ${percent}%`))
-        .then(() => setDictationStatus((s) => (s.startsWith('Spraakmodel') ? 'Aan het opnemen… klik om te stoppen' : s)))
-        .catch(() => undefined);
+      const spoken = await current.session.stop();
+      if (recording.current !== current) {
+        return;
+      }
+      if (spoken) {
+        showDictated(current, spoken);
+      } else {
+        notify('Ik heb niets verstaan.');
+      }
     } catch (error) {
+      if (recording.current !== current) {
+        return;
+      }
+      notify(`Dicteren mislukt: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    recording.current = null;
+    setDictation('idle');
+    setDictationStatus('');
+    focus();
+  };
+  // De opname roept dit later aan; via een ref zodat hij de actuele state ziet.
+  const stopDictationRef = useRef(stopDictation);
+  stopDictationRef.current = stopDictation;
+
+  const showDictated = (current: ActiveDictation, spoken: string) => {
+    const { start, length, prefix } = current;
+    const value = `${prefix}${spoken}`;
+    current.length = value.length;
+    setText((shown) => shown.slice(0, start) + value + shown.slice(start + length));
+    requestAnimationFrame(() => textareaRef.current?.setSelectionRange(start + value.length, start + value.length));
+  };
+
+  // Dicteren: Whisper (lokaal) zet de spraak tijdens het praten om; de tekst verschijnt live op de cursor.
+  const toggleDictation = async () => {
+    if (recording.current) {
+      await stopDictation();
+      return;
+    }
+    const el = textareaRef.current;
+    const start = el?.selectionStart ?? text.length;
+    const before = text.slice(0, start);
+    const current: ActiveDictation = {
+      session: null,
+      start,
+      length: (el?.selectionEnd ?? text.length) - start,
+      prefix: before && !/\s$/.test(before) ? ' ' : '',
+    };
+    recording.current = current;
+    const status = (value: string) => recording.current === current && setDictationStatus(value);
+    try {
+      const session = await startDictation(speechModel, speechLanguage, speechDevice, {
+        onText: (spoken) => recording.current === current && showDictated(current, spoken),
+        onProgress: (percent) => status(`Spraakmodel laden… ${percent}%`),
+        onReady: () => status('Aan het luisteren… klik om te stoppen'),
+        onError: () => void stopDictationRef.current(),
+      });
+      if (recording.current !== current) {
+        session.cancel();
+        return;
+      }
+      current.session = session;
+      setDictation('recording');
+      setDictationStatus((shown) => shown || 'Aan het luisteren… klik om te stoppen');
+      focus();
+    } catch (error) {
+      if (recording.current === current) {
+        recording.current = null;
+      }
       notify(`Microfoon niet beschikbaar: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
@@ -356,6 +408,11 @@ const Composer = () => {
 
   const submit = (event?: FormEvent, forceNow = false) => {
     event?.preventDefault();
+    // Tijdens het dicteren rondt versturen eerst de opname af, zodat de laatste woorden niet wegvallen.
+    if (recording.current) {
+      void stopDictation();
+      return;
+    }
     if (!canSend) {
       return;
     }
@@ -439,11 +496,18 @@ const Composer = () => {
       if (text && now - lastEscape.current < 500) {
         event.preventDefault();
         lastEscape.current = 0;
+        cancelDictation();
         setText('');
         setHistoryIndex(null);
         return;
       }
       lastEscape.current = now;
+    }
+    if (recording.current) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        submit(event);
+      }
+      return;
     }
     if (suggestions.length > 0) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -678,6 +742,7 @@ const Composer = () => {
             }
             value={text}
             disabled={!cwd || blocked}
+            readOnly={dictation !== 'idle'}
             onChange={handleChange}
             onScroll={(event) => {
               if (spiegelRef.current) {
@@ -707,7 +772,7 @@ const Composer = () => {
             type="button"
             className={[styles.kaleKnop, dictation === 'recording' && styles.recording].filter(Boolean).join(' ')}
             aria-label={dictation === 'recording' ? 'Stoppen met dicteren' : 'Dicteren'}
-            title={dictation === 'recording' ? 'Stoppen en omzetten naar tekst' : 'Dicteren (spraak naar tekst)'}
+            title={dictation === 'recording' ? 'Stoppen met dicteren' : 'Dicteren (spraak naar tekst)'}
             disabled={dictation === 'working'}
             onClick={() => void toggleDictation()}
           >

@@ -1,7 +1,8 @@
 /// <reference lib="webworker" />
 import { env, pipeline } from '@huggingface/transformers';
-import jsepMjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs?url';
-import jsepWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm?url';
+// De WebGPU-build van onnxruntime die transformers.js gebruikt, hoort bij de asyncify-bestanden (niet jsep).
+import webgpuMjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url';
+import webgpuWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url';
 import plainMjs from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs?url';
 import plainWasm from '../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url';
 
@@ -10,8 +11,8 @@ env.allowLocalModels = false;
 env.useBrowserCache = true;
 
 export type WorkerRequest =
-  | { type: 'load'; model: string; dtype: 'q8' | 'q4'; forceWasm?: boolean }
-  | { type: 'transcribe'; model: string; dtype: 'q8' | 'q4'; audio: Float32Array; language: string | null; forceWasm?: boolean };
+  | { type: 'load'; model: string; dtype: 'q8' | 'q4'; device: 'auto' | 'gpu' | 'cpu' }
+  | { type: 'transcribe'; model: string; dtype: 'q8' | 'q4'; audio: Float32Array; language: string | null; device: 'auto' | 'gpu' | 'cpu' };
 export type WorkerResponse =
   | { type: 'progress'; percent: number }
   | { type: 'ready'; device: 'webgpu' | 'wasm' }
@@ -25,13 +26,16 @@ const reply = (response: WorkerResponse) => postMessage(response);
 
 const hasGpu = async () => {
   try {
-    return Boolean(await (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu?.requestAdapter());
+    type Adapter = { info: { isFallbackAdapter?: boolean } };
+    const adapter = await (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<Adapter | null> } }).gpu?.requestAdapter();
+    // Een fallback-adapter (SwiftShader) bootst de GPU na op de CPU en is tientallen keren trager dan WASM.
+    return Boolean(adapter && !adapter.info.isFallbackAdapter);
   } catch {
     return false;
   }
 };
 
-const load = async (model: string, dtype: 'q8' | 'q4', forceWasm = false) => {
+const load = async (model: string, dtype: 'q8' | 'q4', wanted: WorkerRequest['device']) => {
   if (loaded?.model === model) {
     return loaded;
   }
@@ -44,17 +48,21 @@ const load = async (model: string, dtype: 'q8' | 'q4', forceWasm = false) => {
     }
   };
   const create = (device: 'webgpu' | 'wasm') => {
-    env.backends.onnx.wasm!.wasmPaths = device === 'webgpu' ? { mjs: jsepMjs, wasm: jsepWasm } : { mjs: plainMjs, wasm: plainWasm };
+    env.backends.onnx.wasm!.wasmPaths = device === 'webgpu' ? { mjs: webgpuMjs, wasm: webgpuWasm } : { mjs: plainMjs, wasm: plainWasm };
     return pipeline('automatic-speech-recognition', model, {
       device,
-      // Zelfde bestanden op WebGPU en WASM, zodat de download klopt met wat Instellingen noemt; ops die WebGPU niet kan, draaien op de CPU.
-      dtype,
+      // q8 is op WebGPU trager dan op de CPU; q4 is daar juist sneller.
+      dtype: device === 'webgpu' ? 'q4' : dtype,
       progress_callback,
     }) as unknown as Promise<Transcriber>;
   };
   let transcriber: Transcriber;
   let device: 'webgpu' | 'wasm' = 'wasm';
-  if (!forceWasm && (await hasGpu())) {
+  const gpu = wanted !== 'cpu' && (await hasGpu());
+  if (wanted === 'gpu' && !gpu) {
+    throw new Error('geen bruikbare GPU gevonden. Kies bij Instellingen > Dicteren voor Automatisch of CPU.');
+  }
+  if (gpu) {
     try {
       transcriber = await create('webgpu');
       device = 'webgpu';
@@ -73,7 +81,7 @@ const load = async (model: string, dtype: 'q8' | 'q4', forceWasm = false) => {
 addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
   const request = event.data;
   try {
-    const result = await load(request.model, request.dtype, request.forceWasm);
+    const result = await load(request.model, request.dtype, request.device);
     if (!result) {
       return;
     }
@@ -89,7 +97,7 @@ addEventListener('message', async (event: MessageEvent<WorkerRequest>) => {
     });
     reply({ type: 'result', text: output.text.trim() });
   } catch (error) {
-    // Bij een mislukte WebGPU-run (bv. een slecht stuurprogramma) volgende keer opnieuw laden, nu met WASM.
+    // Bij een mislukte WebGPU-run (bv. een slecht stuurprogramma) volgende keer opnieuw laden.
     loaded = null;
     reply({ type: 'error', message: error instanceof Error ? error.message : String(error) });
   }

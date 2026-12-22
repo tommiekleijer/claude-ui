@@ -3,7 +3,7 @@ import type { CSSProperties, FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { native } from '../../native';
 import { assignShortcut, comboFromEvent, formatCombo, shortcutCombo, ShortcutId, SHORTCUTS } from '../../shortcuts';
-import { MODELS, SpeechLanguage, SpeechModel } from '../../speech/dictation';
+import { MODELS, SpeechDevice, SpeechLanguage, SpeechModel } from '../../speech/dictation';
 import { addAccount, closeSettings, openAuth, removeAccount, send, setAccent, setAccount, setAllesKerst, setAutoCompact, setChrome, setGeluid, setKerst, setKerstKleuren, setMeldingen, setOpacity, setPoppetjeStijl, setPromptSuggestions, setSneeuw, setSpeech, setThema, updateAccount, useApp, useStore } from '../../store';
 import type { PoppetjeStijl, Thema } from '../../../../shared/protocol';
 import { Knop, Schakelaar, Segmentbalk } from '../../vertex';
@@ -272,6 +272,7 @@ const SettingsPage = () => {
   const accent = useApp((s) => s.accent);
   const speechLanguage = useApp((s) => s.speechLanguage);
   const speechModel = useApp((s) => s.speechModel);
+  const speechDevice = useApp((s) => s.speechDevice);
   const promptSuggestions = useApp((s) => s.promptSuggestions);
   const autoCompact = useApp((s) => s.autoCompact);
   const chrome = useApp((s) => s.chrome);
@@ -392,6 +393,18 @@ const SettingsPage = () => {
             opties={(Object.keys(MODELS) as SpeechModel[]).map((sleutel) => ({ waarde: sleutel, label: `${MODELS[sleutel].label} ${MODELS[sleutel].size}` }))}
             waarde={speechModel}
             onKies={(waarde) => setSpeech({ speechModel: waarde as SpeechModel })}
+          />
+        </Row>
+        <Row label="Rekenen op" hint="Automatisch gebruikt de GPU als die werkt en anders de CPU. Met GPU krijg je een melding als het daar niet lukt.">
+          <Segmentbalk
+            label="Rekenen op"
+            opties={[
+              { waarde: 'auto', label: 'Automatisch' },
+              { waarde: 'gpu', label: 'GPU' },
+              { waarde: 'cpu', label: 'CPU' },
+            ]}
+            waarde={speechDevice}
+            onKies={(waarde) => setSpeech({ speechDevice: waarde as SpeechDevice })}
           />
         </Row>
       </section>
